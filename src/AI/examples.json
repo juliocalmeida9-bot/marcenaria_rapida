@@ -1,0 +1,52 @@
+[
+  {
+    "description": "Cozinha compacta com gabinete pia de 120cm e armário aéreo",
+    "dimensions": "2000x2600x2000",
+    "scene": {
+      "room": {"width": 2000, "height": 2600, "depth": 2000},
+      "objects": [
+        {
+          "id": "pia_1",
+          "type": "cabinet",
+          "dimensions": {"w": 1200, "h": 700, "d": 600},
+          "position": {"x": 600, "y": 0, "z": 300},
+          "material": "mdf_white",
+          "color": "#ffffff"
+        },
+        {
+          "id": "aereo_1",
+          "type": "cabinet",
+          "dimensions": {"w": 1200, "h": 600, "d": 350},
+          "position": {"x": 600, "y": 1500, "z": 175},
+          "material": "mdf_wood",
+          "color": "#d2b48c"
+        }
+      ]
+    }
+  },
+  {
+    "description": "Quarto com guarda-roupa de 3 portas e cabeceira de cama",
+    "dimensions": "3500x2600x4000",
+    "scene": {
+      "room": {"width": 3500, "height": 2600, "depth": 4000},
+      "objects": [
+        {
+          "id": "wardrobe_1",
+          "type": "cabinet",
+          "dimensions": {"w": 1800, "h": 2600, "d": 600},
+          "position": {"x": 900, "y": 0, "z": 300},
+          "material": "mdf_gray",
+          "color": "#808080"
+        },
+        {
+          "id": "headboard_1",
+          "type": "panel",
+          "dimensions": {"w": 1600, "h": 1200, "d": 30},
+          "position": {"x": 2600, "y": 0, "z": 15},
+          "material": "mdf_wood",
+          "color": "#8b4513"
+        }
+      ]
+    }
+  }
+]

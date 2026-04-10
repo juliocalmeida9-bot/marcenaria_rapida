@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visualizador 3D - Marcenaria Rápida</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #1a1a1a; font-family: 'Inter', sans-serif; color: white; }
+        #info { position: absolute; top: 10px; left: 10px; z-index: 100; background: rgba(0,0,0,0.7); padding: 10px; border-radius: 8px; }
+        canvas { display: block; }
+        .loading { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 24px; }
+    </style>
+</head>
+<body>
+    <div id="info">
+        <h3>Projeto 3D - Marcenaria Rápida</h3>
+        <p id="room-info">Carregando ambiente...</p>
+    </div>
+    <div id="loading" class="loading">Carregando Modelo 3D...</div>
+
+    <script type="module">
+        import * as THREE from 'https://esm.sh/three@0.160.0';
+        import { OrbitControls } from 'https://esm.sh/three@0.160.0/addons/controls/OrbitControls.js';
+
+        let scene, camera, renderer, controls;
+
+        init();
+
+        function init() {
+            // Scene setup
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xf0f0f0); // Lighter background
+
+            // Camera setup
+            camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 50000);
+            camera.position.set(5000, 3500, 5000);
+
+            // Renderer setup
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            document.body.appendChild(renderer.domElement);
+
+            // Controls
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+
+            // Lights
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+            scene.add(ambientLight);
+
+            const mainLight = new THREE.SpotLight(0xffffff, 1.2);
+            mainLight.position.set(2000, 5000, 3000);
+            mainLight.castShadow = true;
+            mainLight.shadow.mapSize.width = 4096;
+            mainLight.shadow.mapSize.height = 4096;
+            scene.add(mainLight);
+
+            const fillLight = new THREE.DirectionalLight(0xffffff, 0.3);
+            fillLight.position.set(-2000, 2000, -2000);
+            scene.add(fillLight);
+
+            // Floor (Realistic Wood/Tile simulation)
+            const floorGeo = new THREE.PlaneGeometry(20000, 20000);
+            const floorMat = new THREE.MeshStandardMaterial({ 
+                color: 0xeeeeee, 
+                roughness: 0.8,
+                metalness: 0.1
+            });
+            const floor = new THREE.Mesh(floorGeo, floorMat);
+            floor.rotation.x = -Math.PI / 2;
+            floor.receiveShadow = true;
+            scene.add(floor);
+
+            // Grid Helper (Subtle)
+            const gridHelper = new THREE.GridHelper(10000, 50, 0xcccccc, 0xdddddd);
+            gridHelper.position.y = 0.5;
+            scene.add(gridHelper);
+
+            window.addEventListener('resize', onWindowResize);
+
+            // Real Load from Database
+            const urlParams = new URLSearchParams(window.location.search);
+            const projectId = urlParams.get('p');
+
+            if (projectId) {
+                fetch(`/src/get_project.php?p=${projectId}`)
+                    .then(async res => {
+                        const text = await res.text();
+                        try {
+                            return JSON.parse(text);
+                        } catch(e) {
+                            throw new Error("Erro de JSON: " + text.substring(0, 50));
+                        }
+                    })
+                    .then(data => {
+                        loadScene(data);
+                        document.getElementById('loading').style.display = 'none';
+                    })
+                    .catch(err => {
+                        console.error("Erro:", err);
+                        document.getElementById('loading').innerText = "Erro ao carregar projeto 3D.";
+                    });
+            }
+
+            animate();
+        }
+
+        function loadScene(rawData) {
+            if (!rawData) return;
+            const data = rawData.scene || rawData;
+            const room = data.room || { width: 5000, height: 2800, depth: 4000 };
+            const objects = data.objects || [];
+            
+            document.getElementById('room-info').innerText = `Ambiente: ${room.width}x${room.height}x${room.depth}mm`;
+
+            // Draw Room (Walls)
+            const wallMat = new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.BackSide, roughness: 0.9 });
+            const roomGeo = new THREE.BoxGeometry(room.width, room.height, room.depth);
+            const roomMesh = new THREE.Mesh(roomGeo, wallMat);
+            roomMesh.position.y = room.height / 2;
+            roomMesh.receiveShadow = true;
+            scene.add(roomMesh);
+
+            // Draw Furniture
+            objects.forEach(obj => {
+                if (obj.type === 'void' || obj.material === 'air') return;
+
+                const group = new THREE.Group();
+                const color = obj.color && obj.color.startsWith('#') ? obj.color : 0xeeeeee;
+                const isMetal = obj.type === 'hardware' || (obj.material && obj.material.includes('metal'));
+
+                // Main body
+                const geo = new THREE.BoxGeometry(obj.dimensions.w, obj.dimensions.h, obj.dimensions.d);
+                const mat = new THREE.MeshStandardMaterial({ 
+                    color: color,
+                    roughness: isMetal ? 0.2 : 0.6,
+                    metalness: isMetal ? 0.9 : 0.1
+                });
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                group.add(mesh);
+
+                // Add Baseboard (Rodapé) for floor cabinets
+                if (obj.type === 'cabinet' && obj.position.y < 100) {
+                    const baseGeo = new THREE.BoxGeometry(obj.dimensions.w - 2, 100, obj.dimensions.d - 40);
+                    const baseMat = new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.8 });
+                    const base = new THREE.Mesh(baseGeo, baseMat);
+                    base.position.y = -(obj.dimensions.h / 2) + 50;
+                    base.position.z = -20;
+                    group.add(base);
+                }
+
+                // Add Detailed Front (Doors/Drawers)
+                if (obj.type === 'cabinet' || obj.type === 'drawer') {
+                   const doorGeo = new THREE.BoxGeometry(obj.dimensions.w - 4, obj.dimensions.h - 4, 18);
+                   const doorMat = new THREE.MeshStandardMaterial({ color: color, roughness: 0.5 });
+                   const door = new THREE.Mesh(doorGeo, doorMat);
+                   door.position.z = (obj.dimensions.d / 2) + 9;
+                   group.add(door);
+
+                   // Detailed Metal Handle (Puxador Perfil)
+                   const handleGeo = new THREE.BoxGeometry(obj.dimensions.w * 0.4, 15, 25);
+                   const handleMat = new THREE.MeshStandardMaterial({ color: 0x666666, metalness: 0.9, roughness: 0.1 });
+                   const handle = new THREE.Mesh(handleGeo, handleMat);
+                   handle.position.set(0, (obj.dimensions.h / 2) - 30, (obj.dimensions.d / 2) + 25);
+                   group.add(handle);
+                }
+                
+                // Position the group
+                group.position.set(
+                    obj.position.x - (room.width / 2) + (obj.dimensions.w / 2),
+                    obj.position.y + (obj.dimensions.h / 2),
+                    obj.position.z - (room.depth / 2) + (obj.dimensions.d / 2)
+                );
+                
+                scene.add(group);
+            });
+
+            // Auto-focus camera
+            camera.position.set(room.width * 0.8, room.height * 1.5, room.depth * 0.8);
+            controls.target.set(0, room.height / 3, 0);
+        }
+
+            // Adjust camera to see the room
+            camera.position.set(room.width , room.height , room.depth );
+            controls.target.set(0, room.height / 4, 0);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+    </script>
+</body>
+</html>

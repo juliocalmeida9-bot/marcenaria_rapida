@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "3D Scene Description",
+  "type": "object",
+  "properties": {
+    "room": {
+      "type": "object",
+      "properties": {
+        "width": { "type": "number", "description": "Width in mm" },
+        "height": { "type": "number", "description": "Height in mm" },
+        "depth": { "type": "number", "description": "Depth in mm" }
+      },
+      "required": ["width", "height", "depth"]
+    },
+    "objects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "type": { "type": "string", "enum": ["cabinet", "shelf", "panel", "worktop"] },
+          "dimensions": {
+            "type": "object",
+            "properties": {
+              "w": { "type": "number" },
+              "h": { "type": "number" },
+              "d": { "type": "number" }
+            }
+          },
+          "position": {
+            "type": "object",
+            "properties": {
+              "x": { "type": "number" },
+              "y": { "type": "number" },
+              "z": { "type": "number" }
+            }
+          },
+          "rotation": {
+            "type": "object",
+            "properties": {
+              "x": { "type": "number" },
+              "y": { "type": "number" },
+              "z": { "type": "number" }
+            }
+          },
+          "material": { "type": "string" },
+          "color": { "type": "string", "pattern": "^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$" }
+        },
+        "required": ["id", "type", "dimensions", "position"]
+      }
+    }
+  },
+  "required": ["room", "objects"]
+}

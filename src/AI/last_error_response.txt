@@ -1,0 +1,81 @@
+{
+    "description": "Projeto de balcão de apoio para professor em MDF Amarelo com gavetas e vão inferior, posicionado à direita do quadro branco.",
+    "dimensions": "5000x2800x4000",
+    "scene": {
+      "room": {
+        "width": 5000,
+        "height": 2800,
+        "depth": 4000
+      },
+      "objects": [
+        {
+          "id": "quadro_branco_1",
+          "type": "panel",
+          "dimensions": {
+            "w": 2400,
+            "h": 1200,
+            "d": 20
+          },
+          "position": {
+            "x": 1500,
+            "y": 1000,
+            "z": 10
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "material": "formica_white",
+          "color": "#ffffff"
+        },
+        {
+          "id": "corpo_balcao",
+          "type": "cabinet",
+          "dimensions": {
+            "w": 1200,
+            "h": 900,
+            "d": 500
+          },
+          "position": {
+            "x": 4400,
+            "y": 0,
+            "z": 250
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "material": "mdf_yellow",
+          "color": "#ffd700"
+        },
+        {
+          "id": "frente_gaveta_1",
+          "type": "panel",
+          "dimensions": {
+            "w": 1190,
+            "h": 180,
+            "d": 18
+          },
+          "position": {
+            "x": 4400,
+            "y": 710,
+            "z": 509
+          },
+          "rotation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "material": "mdf_yellow",
+          "color": "#ffd700"
+        },
+        {
+          "id": "frente_gaveta_2",
+          "type": "panel",
+          "dimensions": {
+            "w": 1190,
+            "h": 180,
+            "d": 18
+          }
